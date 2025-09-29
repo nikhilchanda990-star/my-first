@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>📇 Contact Management App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>📇 Contact Management</h1>
+
+    <!-- Add Contact Form -->
+    <div class="card">
+      <h2>Add Contact</h2>
+      <input type="text" id="name" placeholder="Name">
+      <input type="text" id="phone" placeholder="Phone">
+      <input type="email" id="email" placeholder="Email">
+      <button onclick="addContact()">Add</button>
+    </div>
+
+    <!-- Search -->
+    <div class="card">
+      <h2>Search Contact</h2>
+      <input type="text" id="search" placeholder="Search by name" onkeyup="loadContacts()">
+    </div>
+
+    <!-- Contacts List -->
+    <div class="card">
+      <h2>All Contacts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th><th>Phone</th><th>Email</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="contactList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function loadContacts() {
+      let q = document.getElementById("search").value;
+      let res = await fetch("/api/contacts?q=" + q);
+      let data = await res.json();
+      let list = document.getElementById("contactList");
+      list.innerHTML = "";
+      data.forEach(c => {
+        list.innerHTML += `
+          <tr>
+            <td><input value="${c.name}" id="name-${c.id}"></td>
+            <td><input value="${c.phone || ''}" id="phone-${c.id}"></td>
+            <td><input value="${c.email || ''}" id="email-${c.id}"></td>
+            <td>
+              <button onclick="updateContact(${c.id})">Update</button>
+              <button onclick="deleteContact(${c.id})">Delete</button>
+            </td>
+          </tr>`;
+      });
+    }
+
+    async function addContact() {
+      let name = document.getElementById("name").value;
+      let phone = document.getElementById("phone").value;
+      let email = document.getElementById("email").value;
+
+      await fetch("/api/contacts", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, phone, email})
+      });
+      loadContacts();
+    }
+
+    async function updateContact(id) {
+      let name = document.getElementById("name-" + id).value;
+      let phone = document.getElementById("phone-" + id).value;
+      let email = document.getElementById("email-" + id).value;
+
+      await fetch("/api/contacts/" + id, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, phone, email})
+      });
+      loadContacts();
+    }
+
+    async function deleteContact(id) {
+      await fetch("/api/contacts/" + id, { method: "DELETE" });
+      loadContacts();
+    }
+
+    // Load on page start
+    loadContacts();
+  </script>
+</body>
+</html>
